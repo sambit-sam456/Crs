@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>LTPayrollParameterHelper_GCC_Extension</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[ExtensionOf(classStr(PayrollParameterHelper_GCC))]
+final class LTPayrollParameterHelper_GCC_Extension
+{
+
+
+
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isSpouseEmployed</Name>
+				<Source><![CDATA[
+    public boolean isSpouseEmployed()
+    {
+        boolean                         spouseEmployed;
+        HcmWorker                       worker;
+        DirPersonName                   personName;
+        DirPartyRelationship            relationship;
+        HcmPersonalContactRelationship  contactRelationship;
+        HcmDependentRelationship        dependent;
+        HcmPersonPrivateDetails         personPrivateDetails;
+
+        worker      = HcmWorker::find(hcmWorker.recid);
+
+        while select personName
+            join relationship
+                where personName.Person == relationship.ChildParty || PersonName.Person == relationship.ParentParty
+            join contactRelationship
+                where contactRelationship.PartyRelationship == relationship.RecId
+            join dependent
+                where dependent.PersonalContactRelationship == contactRelationship.Recid
+                    && contactRelationship.WorkerParty      == worker.Person
+                    && personName.Person                    != worker.Person
+                    && relationship.RelationshipTypeId      == 'Spouse'
+        {
+            personPrivateDetails    = HcmPersonPrivateDetails::findByPerson(personName.Person, false);
+            spouseEmployed          = personPrivateDetails.PayrollDependentIncomeTaxStatus_TAX;
+        }
+        
+        return spouseEmployed;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>childAllowanceCount</Name>
+				<Source><![CDATA[
+    public int childAllowanceCount()
+    {
+        DirPersonName                   personName;
+        DirPartyRelationship            relationship;
+        HcmPersonalContactRelationship  contactRelationship;
+        HcmDependentRelationship        dependent;
+        HcmWorker                       worker;
+        int                             childAllowancesCount, totalDays;
+        BirthDate                       birthDate;
+
+        worker                  = HcmWorker::find(hcmWorker.recid);
+        childAllowancesCount    = 0;
+
+        while select personName
+            join relationship
+                where personName.Person == relationship.ChildParty || PersonName.Person == relationship.ParentParty
+            join contactRelationship
+                where contactRelationship.PartyRelationship == relationship.RecId
+            join dependent
+                where dependent.PersonalContactRelationship == contactRelationship.Recid
+                    && contactRelationship.WorkerParty      == worker.Person
+                    && personName.Person                    != worker.Person
+                    && relationship.RelationshipTypeId      == 'Child'
+        {
+            birthDate   = dateNull();
+            totalDays   = 0;
+            birthDate   = HcmPersonPrivateDetails::findByPerson(personName.Person, false).BirthDate;
+            totalDays   = today() - birthDate;
+
+            if (birthDate)
+            {
+                if (totalDays >= 1 && totalDays < 6935)
+                {
+                    childAllowancesCount++;
+                }
+                if ((totalDays >= 6935) && (totalDays < 9490) && HcmPersonPrivateDetails::findByPerson(personName.Person, false).IsFulltimeStudent)
+                {
+                    childAllowancesCount++;
+                }
+            }            
+        }
+    
+        return childAllowancesCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>childNSSFEligible</Name>
+				<Source><![CDATA[
+    public int childNSSFEligible()
+    {
+        DirPersonName                   personName;
+        DirPartyRelationship            relationship;
+        HcmPersonalContactRelationship  contactRelationship;
+        HcmDependentRelationship        dependent;
+        HcmWorker                       worker;
+        int								childNSSFEligible	=	0;
+        BirthDate                       birthDate;
+        ;
+
+		worker	=	HcmWorker::find(hcmWorker.recid);
+
+        while select personName
+            join relationship
+                where personName.Person == relationship.ChildParty || PersonName.Person == relationship.ParentParty
+            join contactRelationship
+                where contactRelationship.PartyRelationship == relationship.RecId
+            join dependent
+                where dependent.PersonalContactRelationship == contactRelationship.Recid
+                    && contactRelationship.WorkerParty      == worker.Person
+                    && personName.Person                    != worker.Person
+                    && (relationship.RelationshipTypeId      == 'Child' ||
+                    relationship.RelationshipTypeId      == 'Spouse')
+        {
+            if(HcmPersonPrivateDetails::findByPerson(personName.Person, false).LTNSSF == NoYes::Yes)
+            {
+                childNSSFEligible++;
+            }
+        }
+    
+        return childNSSFEligible;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unpaidSickLeave</Name>
+				<Source><![CDATA[
+    public real unpaidSickLeave()
+    {
+        HCMEmployeeWorkDate_GCC workDate;
+        HCMLeaveType firstHalfLeaveType, secondHalfLeaveType;
+        real leavecount = 0, unpaidSickLeave = 0;
+        HcmWorker hcmworkerbuff;
+        TransDate fromdate, todate, joindate, loopFromDate;
+        HcmEmployment hcmEmployment;
+
+        hcmworkerbuff = HcmWorker::find(hcmWorker.RecId);
+
+        select firstOnly hcmEmployment order by ValidFrom asc
+        where hcmEmployment.Worker == hcmWorker.RecId;
+
+        fromdate = DateTimeUtil::date(hcmEmployment.ValidFrom);
+        joindate = fromdate;
+        todate = payPeriodEndDate;
+        loopFromDate = fromdate;
+
+        Date loopToDate;
+        int periodCount = 1;
+
+        while (loopFromDate <= todate)
+        {
+            utcdatetime fromDateTime = DateTimeUtil::newDateTime(loopFromDate, 0);
+            utcdatetime toDateTime = DateTimeUtil::addDays(DateTimeUtil::addYears(fromDateTime, 1), -1);
+            loopToDate = DateTimeUtil::date(toDateTime);
+            loopToDate = min(loopToDate, todate);
+
+            leavecount = 0;
+
+            while select TransDate, FirstHalfLeaveType, SecondHalfLeaveType
+            from workDate
+            where workDate.HcmWorker == hcmWorker.RecId &&
+                  workDate.TransDate >= loopFromDate &&
+                  workDate.TransDate <= loopToDate
+            join firstHalfLeaveType
+                where firstHalfLeaveType.RecId == workDate.FirstHalfLeaveType
+            join secondHalfLeaveType
+                where secondHalfLeaveType.RecId == workDate.SecondHalfLeaveType
+            {
+                if (firstHalfLeaveType.LeaveTypeID == 'SL')
+                {
+                    leavecount += 0.5;
+                }
+
+                if (secondHalfLeaveType.LeaveTypeID == 'SL')
+                {
+                    leavecount += 0.5;
+                }
+            }
+
+            if (leavecount <= 15)
+            {
+                unpaidSickLeave += 0;
+            }
+            else if (leavecount > 15 && leavecount <= 45)
+            {
+                unpaidSickLeave += (leavecount - 15) / 2;
+            }
+            else if (leavecount > 45)
+            {
+                unpaidSickLeave += 15 + (leavecount - 45);
+            }
+
+            loopFromDate = loopToDate + 1;
+            periodCount++;
+        }
+
+        return unpaidSickLeave;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unpaidMeternityLeave</Name>
+				<Source><![CDATA[
+    public real unpaidMeternityLeave()
+    {
+        HCMEmployeeWorkDate_GCC workDate;
+        HCMLeaveType firstHalfLeaveType, secondHalfLeaveType;
+        real unpaidMeternityLeave = 0;
+        real leavecount = 0;
+        HcmWorker hcmworkerbuff;
+        TransDate fromdate, todate, loopdate, joindate, loopFromDate;
+        HcmEmployment hcmEmployment;
+
+        hcmworkerbuff = HcmWorker::find(hcmWorker.RecId);
+
+        select firstOnly hcmEmployment order by ValidFrom asc
+        where hcmEmployment.Worker == hcmWorker.RecId;
+
+        fromdate = DateTimeUtil::date(hcmEmployment.ValidFrom);
+        joindate = fromdate;
+        todate = payPeriodEndDate;
+
+        loopFromDate = fromdate;
+        Date loopToDate;
+        int periodCount = 1;
+
+        while (loopFromDate <= todate)
+        {
+            utcdatetime fromDateTime = DateTimeUtil::newDateTime(loopFromDate, 0);
+            utcdatetime toDateTime = DateTimeUtil::addDays(DateTimeUtil::addYears(fromDateTime, 1), -1);
+            loopToDate = DateTimeUtil::date(toDateTime);
+            loopToDate = min(loopToDate, todate);
+
+            leavecount = 0;
+
+            while select TRANSDATE, FIRSTHALFLEAVETYPE, SECONDHALFLEAVETYPE
+            from workDate
+            where workDate.HCMWORKER == hcmWorker.RecId &&
+                  workDate.TRANSDATE >= loopFromDate &&
+                  workDate.TRANSDATE <= loopToDate
+            join firstHalfLeaveType
+                where firstHalfLeaveType.RecId == workDate.FIRSTHALFLEAVETYPE
+            join secondHalfLeaveType
+                where secondHalfLeaveType.RecId == workDate.SECONDHALFLEAVETYPE
+            {
+                if (firstHalfLeaveType.LEAVETYPEID == 'ML')
+                {
+                    leavecount += 0.5;
+                }
+
+                if (secondHalfLeaveType.LEAVETYPEID == 'ML')
+                {
+                    leavecount += 0.5;
+                }
+            }
+
+            if (leavecount <= 45)
+            {
+                unpaidMeternityLeave += 0;
+            }
+            else if (leavecount > 45 && leavecount <= 60)
+            {
+                unpaidMeternityLeave += (leavecount - 45) / 2;
+            }
+            else if (leavecount > 60)
+            {
+                unpaidMeternityLeave += 7.5 + (leavecount - 60);
+            }
+
+            loopFromDate = loopToDate + 1;
+            periodCount++;
+        }
+
+        return unpaidMeternityLeave;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>LTPayrollParameterHelperEventHandlers_GCC</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class LTPayrollParameterHelperEventHandlers_GCC
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>PayrollParameterHelper_GCC_Post_getParameterKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name="args"></param>
+    [PostHandlerFor(classStr(PayrollParameterHelper_GCC), methodStr(PayrollParameterHelper_GCC, getParameterKey))]
+    public static void PayrollParameterHelper_GCC_Post_getParameterKey(XppPrePostArgs args)
+    {
+        #PayrollParm_GCC
+        container   output = Args.getReturnValue();
+        PayrollParameterHelper_GCC  payrollParameterHelper  = args.getThis();
+        PayrollFormulaKey_GCC       formulaKey              = args.getArg('_formulaKey');
+        switch (formulaKey)
+        {
+            case 'SpouseEmployed':
+                output  = conIns(output, 1, payrollParameterHelper.isSpouseEmployed());
+                output  = conIns(output, 2, #NumericDataType);
+                break;
+
+            case 'CountofChildAllowances':
+                output  = conIns(output, 1, payrollParameterHelper.childAllowanceCount());
+                output  = conIns(output, 2, #NumericDataType);
+                break;
+
+            case 'RESG_NSSF':
+                output  = conIns(output, 1, payrollParameterHelper.childNSSFEligible());
+                output  = conIns(output, 2, #NumericDataType);
+                break;
+            case 'Sick_Leave_Unpaid':
+                output  = conIns(output, 1, payrollParameterHelper.unpaidSickLeave());
+                 output  = conIns(output, 2, #NumericDataType);
+                break;
+
+            case 'Meternity_Leave_Unpaid':
+                 output  = conIns(output, 1, payrollParameterHelper.unpaidMeternityLeave());
+                 output  = conIns(output, 2, #NumericDataType);
+                break;
+        }
+        Args.setReturnValue(output);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

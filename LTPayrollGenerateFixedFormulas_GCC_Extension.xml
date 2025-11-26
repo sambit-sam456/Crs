@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>LTPayrollGenerateFixedFormulas_GCC_Extension</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[ExtensionOf(classStr(PayrollGenerateFixedFormulas_GCC))]
+final class LTPayrollGenerateFixedFormulas_GCC_Extension
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>generateFixedFormulaKeys</Name>
+				<Source><![CDATA[
+    public static void generateFixedFormulaKeys()
+    {
+        #PayrollParm_GCC
+        PayrollFormulaKeyWordsTable_GCC     formulakeyWords;
+
+        next generateFixedFormulaKeys();
+
+        formulakeyWords.clear();
+        formulakeyWords.FormulaKey      =   'SpouseEmployed';
+        if(!PayrollFormulaKeyWordsTable_GCC::exist(formulakeyWords.FormulaKey))
+        {
+            formulakeyWords.FormulaKeyType      = PayrollFormulaKeyType_GCC::Parameter;
+            formulakeyWords.FormulaDescription  = 'Return YES/NO based on the employment status of spouse';
+            formulaKeyWords.KeyDataType         = #NumericDataType;
+            formulakeyWords.insert();
+        }
+
+        formulakeyWords.clear();
+        formulakeyWords.FormulaKey      =   'CountofChildAllowances';
+        if(!PayrollFormulaKeyWordsTable_GCC::exist(formulakeyWords.FormulaKey))
+        {
+            formulakeyWords.FormulaKeyType      = PayrollFormulaKeyType_GCC::Parameter;
+            formulakeyWords.FormulaDescription  = 'Returns the count of eligible child allowances';
+            formulaKeyWords.KeyDataType         = #NumericDataType;
+            formulakeyWords.insert();
+        }
+
+        formulakeyWords.clear();
+        formulakeyWords.FormulaKey      =   'RESG_NSSF';
+        if(!PayrollFormulaKeyWordsTable_GCC::exist(formulakeyWords.FormulaKey))
+        {
+            formulakeyWords.FormulaKeyType      = PayrollFormulaKeyType_GCC::Parameter;
+            formulakeyWords.FormulaDescription  = 'Returns the eligiblity of NSSF for child & spouse';
+			formulaKeyWords.KeyDataType         = #NumericDataType;
+            formulakeyWords.insert();
+        }
+        formulakeyWords.clear();
+        formulakeyWords.FormulaKey      =   'Sick_Leave_Unpaid';
+        if(!PayrollFormulaKeyWordsTable_GCC::exist(formulakeyWords.FormulaKey))
+        {
+            formulakeyWords.FormulaKeyType      = PayrollFormulaKeyType_GCC::Parameter;
+            formulakeyWords.FormulaDescription  = 'Returns the unpaid sick leave';
+            formulaKeyWords.KeyDataType         = #NumericDataType;
+            formulakeyWords.insert();
+        }
+        formulakeyWords.clear();
+        formulakeyWords.FormulaKey      =   'Meternity_Leave_Unpaid';
+        if(!PayrollFormulaKeyWordsTable_GCC::exist(formulakeyWords.FormulaKey))
+        {
+            formulakeyWords.FormulaKeyType      = PayrollFormulaKeyType_GCC::Parameter;
+            formulakeyWords.FormulaDescription  = 'Returns the unpaid meternity leave';
+            formulaKeyWords.KeyDataType         = #NumericDataType;
+            formulakeyWords.insert();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
